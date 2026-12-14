@@ -1,5 +1,6 @@
 package dev.jumpserverbridge.datagrip.catalog
 
+import dev.jumpserverbridge.datagrip.JumpServerBundle.message
 import dev.jumpserverbridge.datagrip.core.*
 import dev.jumpserverbridge.datagrip.settings.RuntimeSettings
 import org.junit.jupiter.api.Assertions.*
@@ -43,8 +44,8 @@ class GrantedConnectionPanelTest {
     private fun all(parent: Container): List<JComponent> = parent.components.filterIsInstance<JComponent>().flatMap {
         listOf(it) + all(it)
     }
-    private inline fun <reified T : JComponent> control(name: String): T {
-        return all(panel).filterIsInstance<T>().first { it.accessibleContext.accessibleName == name }
+    private inline fun <reified T : JComponent> control(key: String): T {
+        return all(panel).filterIsInstance<T>().first { it.accessibleContext.accessibleName == message(key) }
     }
     private fun drainOne() { work.removeFirst().run(); edt { } }
     private fun start() {
@@ -59,16 +60,16 @@ class GrantedConnectionPanelTest {
     @Test fun changingAssetRejectsLateAccountsAndRequiresAnExplicitAccountChoice() {
         start()
         edt {
-            val assets = control<JList<*>>("JumpServer assets")
+            val assets = control<JList<*>>("catalog.assets")
             assertEquals(2, assets.model.size)
             assets.selectedIndex = 0
             assets.selectedIndex = 1
         }
         drainOne()
-        edt { assertEquals(0, control<JComboBox<*>>("JumpServer accounts").itemCount); assertNull(panel.selection()) }
+        edt { assertEquals(0, control<JComboBox<*>>("catalog.accounts").itemCount); assertNull(panel.selection()) }
         drainOne()
         edt {
-            val accounts = control<JComboBox<*>>("JumpServer accounts")
+            val accounts = control<JComboBox<*>>("catalog.accounts")
             assertEquals(1, accounts.itemCount)
             assertEquals(-1, accounts.selectedIndex)
             assertNull(panel.selection())
@@ -81,36 +82,38 @@ class GrantedConnectionPanelTest {
 
     @Test fun failedRefreshDropsPreviousSelectionAndDoesNotExposeTheResponseBody() {
         start()
-        edt { control<JList<*>>("JumpServer assets").selectedIndex = 0 }
+        edt { control<JList<*>>("catalog.assets").selectedIndex = 0 }
         drainOne()
-        edt { control<JComboBox<*>>("JumpServer accounts").selectedIndex = 0; assertNotNull(panel.selection()) }
+        edt { control<JComboBox<*>>("catalog.accounts").selectedIndex = 0; assertNotNull(panel.selection()) }
         failAssets = true
         edt { panel.refreshAssets(); assertNull(panel.selection()) }
         drainOne()
         edt {
-            assertEquals(0, control<JList<*>>("JumpServer assets").model.size)
-            assertEquals(0, control<JComboBox<*>>("JumpServer accounts").itemCount)
-            val status = control<JLabel>("JumpServer status").text
-            assertTrue(status.contains("403"))
-            assertFalse(status.contains("private-response-body"))
+            assertEquals(0, control<JList<*>>("catalog.assets").model.size)
+            assertEquals(0, control<JComboBox<*>>("catalog.accounts").itemCount)
+            val status = control<JTextArea>("catalog.status")
+            assertTrue(status.lineWrap)
+            assertTrue(status.text.contains(message("error.forbidden")))
+            assertTrue(status.text.contains("403"))
+            assertFalse(status.text.contains("private-response-body"))
             panel.dispose()
         }
     }
 
     @Test fun assetDatabaseAndUsernameReachTheDraftWithoutLeakingAcrossAssetChanges() {
         start()
-        edt { control<JList<*>>("JumpServer assets").selectedIndex = 0 }
+        edt { control<JList<*>>("catalog.assets").selectedIndex = 0 }
         drainOne()
         edt {
-            control<JComboBox<*>>("JumpServer accounts").selectedIndex = 0
+            control<JComboBox<*>>("catalog.accounts").selectedIndex = 0
             assertEquals("orders", panel.selection()!!.database)
             assertEquals("reader", panel.selection()!!.account.username)
-            control<JList<*>>("JumpServer assets").selectedIndex = 1
+            control<JList<*>>("catalog.assets").selectedIndex = 1
             assertNull(panel.selection())
         }
         drainOne()
         edt {
-            control<JComboBox<*>>("JumpServer accounts").selectedIndex = 0
+            control<JComboBox<*>>("catalog.accounts").selectedIndex = 0
             assertNull(panel.selection()!!.database)
             panel.dispose()
         }
@@ -123,7 +126,7 @@ class GrantedConnectionPanelTest {
             panel.dispose()
         }
         drainOne()
-        edt { assertEquals(0, control<JList<*>>("JumpServer assets").model.size); assertNull(panel.selection()) }
+        edt { assertEquals(0, control<JList<*>>("catalog.assets").model.size); assertNull(panel.selection()) }
     }
 
     @Test fun changingServerCannotLoadAccountsForAssetsFromThePreviousServer() {
@@ -136,20 +139,20 @@ class GrantedConnectionPanelTest {
 
     @Test fun lateCreationCheckCannotEraseARefreshedSelection() {
         start()
-        edt { control<JList<*>>("JumpServer assets").selectedIndex = 0 }
+        edt { control<JList<*>>("catalog.assets").selectedIndex = 0 }
         drainOne()
         var opened = false
         edt {
-            control<JComboBox<*>>("JumpServer accounts").selectedIndex = 0
+            control<JComboBox<*>>("catalog.accounts").selectedIndex = 0
             panel.prepareSelection({ }) { opened = true }
         }
         val oldCheck = work.removeFirst()
         server = "https://another-gateway.test"
         edt { panel.refreshAssets() }
         drainOne()
-        edt { control<JList<*>>("JumpServer assets").selectedIndex = 1 }
+        edt { control<JList<*>>("catalog.assets").selectedIndex = 1 }
         drainOne()
-        edt { control<JComboBox<*>>("JumpServer accounts").selectedIndex = 0; assertNotNull(panel.selection()) }
+        edt { control<JComboBox<*>>("catalog.accounts").selectedIndex = 0; assertNotNull(panel.selection()) }
         oldCheck.run()
         edt {
             assertFalse(opened)

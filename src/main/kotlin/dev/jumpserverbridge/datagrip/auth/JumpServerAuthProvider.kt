@@ -8,6 +8,7 @@ import com.intellij.database.dataSource.DatabaseAuthProviderParam
 import com.intellij.database.dataSource.DatabaseConnectionConfig
 import com.intellij.database.dataSource.DatabaseConnectionInterceptor
 import com.intellij.database.dataSource.DatabaseConnectionPoint
+import dev.jumpserverbridge.datagrip.JumpServerBundle.message
 import dev.jumpserverbridge.datagrip.core.*
 import dev.jumpserverbridge.datagrip.settings.JumpServerRuntime
 import dev.jumpserverbridge.datagrip.settings.RuntimeSettings
@@ -49,8 +50,8 @@ class JumpServerAuthProvider(
                     model.setParameter(ASSET_NAME_KEY, "")
                 }
             }
-            textParam(ASSET_KEY, "JumpServer 资产", editor.assetProvider, assetSerialiser, assetUrl)
-            textParam(ACCOUNT_KEY, "授权账号", editor.accountProvider, editor.accountSerialiser, DatabaseAuthParameterBuilderHelper.removeParameterHandler(ACCOUNT_KEY))
+            textParam(ASSET_KEY, message("auth.asset"), editor.assetProvider, assetSerialiser, assetUrl)
+            textParam(ACCOUNT_KEY, message("auth.account"), editor.accountProvider, editor.accountSerialiser, DatabaseAuthParameterBuilderHelper.removeParameterHandler(ACCOUNT_KEY))
             if (migration != null) transientParam("jumpserver.databaseMigration", migration)
         }
     }

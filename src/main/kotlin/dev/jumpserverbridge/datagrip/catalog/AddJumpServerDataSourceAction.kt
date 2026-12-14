@@ -20,6 +20,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.ui.Messages
 import com.intellij.util.concurrency.AppExecutorUtil
+import dev.jumpserverbridge.datagrip.JumpServerBundle.message
 import dev.jumpserverbridge.datagrip.settings.JumpServerRuntime
 import javax.swing.JComponent
 
@@ -38,13 +39,13 @@ class AddJumpServerDataSourceAction : DumbAwareAction() {
         val existing = manager.dataSources.firstOrNull { DataSourceBinding.matches(it, selected) }
         if (existing != null) {
             val choice = Messages.showDialog(project,
-                "此资产和账号已有连接：${existing.name}", "JumpServer 连接已存在",
-                arrayOf("打开已有连接", "创建副本", "取消"), 0, Messages.getQuestionIcon())
+                message("connection.exists", existing.name), message("connection.exists.title"),
+                arrayOf(message("connection.open"), message("connection.copy"), message("button.cancel")), 0, Messages.getQuestionIcon())
             if (choice == 0) {
                 val selectedSource = DbPsiFacade.getInstance(project).findDataSource(existing.uniqueId)
                 val settingsAction = event.actionManager.getAction("DatabaseView.PropertiesAction")
                 if (selectedSource == null || settingsAction == null) {
-                    Messages.showErrorDialog(project, "数据源设置尚未就绪，请稍后再试。", "JumpServer")
+                    Messages.showErrorDialog(project, message("connection.not.ready"), "JumpServer")
                     return
                 }
                 // The built-in action owns the full database editor and its controller.
@@ -55,7 +56,7 @@ class AddJumpServerDataSourceAction : DumbAwareAction() {
         }
         val driver = findMySqlDriver(DatabaseDriverManager.getInstance().drivers)
         if (driver == null) {
-            Messages.showErrorDialog(project, "未找到官方 MySQL 驱动，请先在 Data Sources and Drivers 中启用 MySQL 驱动。", "JumpServer")
+            Messages.showErrorDialog(project, message("connection.driver.missing"), "JumpServer")
             return
         }
         val defaults = DataSourceDefaults.from(selected, manager.dataSources.map { it.name }.toSet())
@@ -106,8 +107,8 @@ private class GrantedConnectionDialog(project: Project) : DialogWrapper(project)
         private set
 
     init {
-        title = "从 JumpServer 添加 MySQL 连接"
-        setOKButtonText("创建连接…")
+        title = message("connection.title")
+        setOKButtonText(message("connection.create"))
         init()
         isOKActionEnabled = false
         picker.refreshAssets()

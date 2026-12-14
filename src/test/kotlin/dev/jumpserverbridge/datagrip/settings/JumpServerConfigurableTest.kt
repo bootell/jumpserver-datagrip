@@ -1,6 +1,7 @@
 package dev.jumpserverbridge.datagrip.settings
 
 import com.intellij.openapi.options.ConfigurationException
+import dev.jumpserverbridge.datagrip.JumpServerBundle.message
 import dev.jumpserverbridge.datagrip.core.HttpResponse
 import dev.jumpserverbridge.datagrip.core.HttpTransport
 import org.junit.jupiter.api.Assertions.*
@@ -34,8 +35,8 @@ class JumpServerConfigurableTest {
 
     private fun onEdt(action: () -> Unit) = SwingUtilities.invokeAndWait(action)
     private fun all(parent: Container): List<JComponent> = parent.components.filterIsInstance<JComponent>().flatMap { listOf(it) + all(it) }
-    private inline fun <reified T> field(name: String): T = all(component)
-        .filterIsInstance<T>().first { (it as JComponent).accessibleContext.accessibleName == name }
+    private inline fun <reified T> field(key: String): T = all(component)
+        .filterIsInstance<T>().first { (it as JComponent).accessibleContext.accessibleName == message(key) }
     private fun drain() {
         while (work.isNotEmpty()) work.removeFirst().run()
         onEdt { }
@@ -52,8 +53,8 @@ class JumpServerConfigurableTest {
         onEdt {
             component.setSize(1400, 800)
             layoutTree(component)
-            val address = field<JTextField>("服务器地址")
-            val verify = field<JButton>("验证 API 连接")
+            val address = field<JTextField>("settings.address")
+            val verify = field<JButton>("settings.verify")
             assertTrue(address.width <= address.preferredSize.width + 8, "The address field must not stretch across a wide settings window")
             assertTrue(verify.width <= verify.preferredSize.width + 8, "The verify button should keep its natural width")
             configurable.disposeUIResources()
@@ -63,16 +64,16 @@ class JumpServerConfigurableTest {
     @Test fun savedSecretCannotBeReusedWhenIdentityChanges() {
         create()
         onEdt {
-            field<JTextField>("服务器地址").text = "  https://gateway.test/  "
-            field<JPasswordField>("密钥 Secret").text = "fixture-replacement"
+            field<JTextField>("settings.address").text = "  https://gateway.test/  "
+            field<JPasswordField>("settings.secret").text = "fixture-replacement"
             configurable.apply()
         }
         drain()
         onEdt {
-            assertEquals(0, field<JPasswordField>("密钥 Secret").password.size)
-            assertEquals("https://gateway.test", field<JTextField>("服务器地址").text)
+            assertEquals(0, field<JPasswordField>("settings.secret").password.size)
+            assertEquals("https://gateway.test", field<JTextField>("settings.address").text)
             assertFalse(configurable.isModified)
-            field<JTextField>("服务器地址").text = "https://other.test"
+            field<JTextField>("settings.address").text = "https://other.test"
             assertThrows(ConfigurationException::class.java) { configurable.apply() }
             assertTrue(work.isEmpty())
             configurable.disposeUIResources()
@@ -85,11 +86,11 @@ class JumpServerConfigurableTest {
         create()
         confirmRemoval = true
         onEdt {
-            field<JToggleButton>("高级设置").doClick()
-            field<JButton>("清除本机保存的密钥…").doClick()
+            field<JToggleButton>("settings.advanced").doClick()
+            field<JButton>("settings.remove").doClick()
             assertTrue(configurable.isModified)
-            assertFalse(field<JPasswordField>("密钥 Secret").isEnabled)
-            assertFalse(field<JButton>("验证 API 连接").isEnabled)
+            assertFalse(field<JPasswordField>("settings.secret").isEnabled)
+            assertFalse(field<JButton>("settings.verify").isEnabled)
         }
         assertArrayEquals("fixture-secret".toCharArray(), secrets.load())
         assertTrue(work.isEmpty())
@@ -98,11 +99,11 @@ class JumpServerConfigurableTest {
         }
         drain()
         onEdt {
-            assertEquals(0, field<JPasswordField>("密钥 Secret").password.size)
-            assertTrue(field<JPasswordField>("密钥 Secret").isEnabled)
-            assertNotNull(field<JButton>("清除本机保存的密钥…"))
+            assertEquals(0, field<JPasswordField>("settings.secret").password.size)
+            assertTrue(field<JPasswordField>("settings.secret").isEnabled)
+            assertNotNull(field<JButton>("settings.remove"))
             assertFalse(configurable.isModified)
-            assertTrue(field<JTextArea>("操作状态").text.contains("已清除"))
+            assertEquals(message("settings.removed"), field<JTextArea>("settings.status").text)
             configurable.disposeUIResources()
         }
         assertNull(secrets.load())
@@ -111,12 +112,12 @@ class JumpServerConfigurableTest {
     @Test fun verificationKeepsTheUnsavedSecretDraft() {
         create()
         onEdt {
-            field<JPasswordField>("密钥 Secret").text = "fixture-unsaved"
-            field<JButton>("验证 API 连接").doClick()
+            field<JPasswordField>("settings.secret").text = "fixture-unsaved"
+            field<JButton>("settings.verify").doClick()
         }
         drain()
         onEdt {
-            assertArrayEquals("fixture-unsaved".toCharArray(), field<JPasswordField>("密钥 Secret").password)
+            assertArrayEquals("fixture-unsaved".toCharArray(), field<JPasswordField>("settings.secret").password)
             assertTrue(configurable.isModified)
             configurable.disposeUIResources()
         }
@@ -134,11 +135,11 @@ class JumpServerConfigurableTest {
     @Test fun rejectingTheClearConfirmationKeepsTheUnsavedAndSavedSecrets() {
         create()
         onEdt {
-            field<JPasswordField>("密钥 Secret").text = "fixture-unsaved"
-            field<JToggleButton>("高级设置").doClick()
-            field<JButton>("清除本机保存的密钥…").doClick()
-            assertArrayEquals("fixture-unsaved".toCharArray(), field<JPasswordField>("密钥 Secret").password)
-            assertTrue(field<JPasswordField>("密钥 Secret").isEnabled)
+            field<JPasswordField>("settings.secret").text = "fixture-unsaved"
+            field<JToggleButton>("settings.advanced").doClick()
+            field<JButton>("settings.remove").doClick()
+            assertArrayEquals("fixture-unsaved".toCharArray(), field<JPasswordField>("settings.secret").password)
+            assertTrue(field<JPasswordField>("settings.secret").isEnabled)
             assertTrue(work.isEmpty())
             configurable.disposeUIResources()
         }
@@ -149,12 +150,12 @@ class JumpServerConfigurableTest {
         create()
         confirmRemoval = true
         onEdt {
-            field<JToggleButton>("高级设置").doClick()
-            field<JButton>("清除本机保存的密钥…").doClick()
-            field<JButton>("取消清除").doClick()
+            field<JToggleButton>("settings.advanced").doClick()
+            field<JButton>("settings.remove").doClick()
+            field<JButton>("settings.remove.cancel").doClick()
             assertFalse(configurable.isModified)
-            assertTrue(field<JPasswordField>("密钥 Secret").isEnabled)
-            field<JButton>("清除本机保存的密钥…").doClick()
+            assertTrue(field<JPasswordField>("settings.secret").isEnabled)
+            field<JButton>("settings.remove").doClick()
             configurable.disposeUIResources()
         }
         assertTrue(work.isEmpty())
@@ -165,11 +166,11 @@ class JumpServerConfigurableTest {
         create()
         confirmRemoval = true
         onEdt {
-            field<JPasswordField>("密钥 Secret").text = "fixture-unsaved"
-            field<JToggleButton>("高级设置").doClick()
-            field<JButton>("清除本机保存的密钥…").doClick()
-            field<JButton>("取消清除").doClick()
-            assertArrayEquals("fixture-unsaved".toCharArray(), field<JPasswordField>("密钥 Secret").password)
+            field<JPasswordField>("settings.secret").text = "fixture-unsaved"
+            field<JToggleButton>("settings.advanced").doClick()
+            field<JButton>("settings.remove").doClick()
+            field<JButton>("settings.remove.cancel").doClick()
+            assertArrayEquals("fixture-unsaved".toCharArray(), field<JPasswordField>("settings.secret").password)
             assertTrue(configurable.isModified)
             configurable.disposeUIResources()
         }
@@ -181,11 +182,11 @@ class JumpServerConfigurableTest {
         create()
         fun visibleInPanel(control: JComponent) = generateSequence<Container>(control) { it.parent }.all { it.isVisible }
         onEdt {
-            assertFalse(visibleInPanel(field<JTextField>("组织 ID（可选）")))
-            assertFalse(visibleInPanel(field<JButton>("清除本机保存的密钥…")))
-            field<JToggleButton>("高级设置").doClick()
-            assertTrue(visibleInPanel(field<JTextField>("组织 ID（可选）")))
-            assertTrue(visibleInPanel(field<JButton>("清除本机保存的密钥…")))
+            assertFalse(visibleInPanel(field<JTextField>("settings.organization")))
+            assertFalse(visibleInPanel(field<JButton>("settings.remove")))
+            field<JToggleButton>("settings.advanced").doClick()
+            assertTrue(visibleInPanel(field<JTextField>("settings.organization")))
+            assertTrue(visibleInPanel(field<JButton>("settings.remove")))
             configurable.disposeUIResources()
         }
     }
@@ -195,7 +196,7 @@ class JumpServerConfigurableTest {
         onEdt {
             component.setSize(400, 800)
             layoutTree(component)
-            val address = field<JTextField>("服务器地址")
+            val address = field<JTextField>("settings.address")
             val point = SwingUtilities.convertPoint(address.parent, address.x, address.y, component)
             assertTrue(address.width > 0)
             assertTrue(point.x >= 0 && point.x + address.width <= component.width)
@@ -203,14 +204,14 @@ class JumpServerConfigurableTest {
         }
     }
 
-    @Test fun failedVerificationUsesChineseFeedbackWithoutTheRawResponse() {
+    @Test fun failedVerificationUsesLocalizedFeedbackWithoutTheRawResponse() {
         create()
         apiStatus = 403
-        onEdt { field<JButton>("验证 API 连接").doClick() }
+        onEdt { field<JButton>("settings.verify").doClick() }
         drain()
         onEdt {
-            val text = field<JTextArea>("操作状态").text
-            assertTrue(text.contains("拒绝"))
+            val text = field<JTextArea>("settings.status").text
+            assertTrue(text.contains(message("error.forbidden")))
             assertTrue(text.contains("403"))
             assertFalse(text.contains("private-response-body"))
             configurable.disposeUIResources()

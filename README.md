@@ -2,6 +2,8 @@
 
 在 DataGrip 中使用个人 API Key 连接 JumpServer 授权的 MySQL 数据库。每次建立连接时自动获取临时凭据，无需打开网页复制账号密码。
 
+插件跟随 DataGrip 的界面语言自动切换。中文界面显示简体中文，其他语言显示英文，无需单独设置。
+
 ## 环境要求
 
 - DataGrip 2026.3.1 及以上，JumpServer 3.10 系列。
@@ -19,7 +21,7 @@ DataGrip 2026.2.6 至 2026.3 用户请使用 [插件 v0.0.1](https://github.com/
 ## 使用
 
 1. 打开 `设置 → 工具 → JumpServer`，填写服务器 HTTPS 地址、Access Key ID 和 Secret，验证连接后保存。
-2. 在 `帮助 → 查找操作…` 中搜索 **从 JumpServer 添加连接**。
+2. 在 `帮助 → 查找操作…` 中搜索 **从 JumpServer 添加连接**（英文界面为 **Add Connection from JumpServer**）。
 3. 搜索数据库资产，选择授权账号，点击 **创建连接**。
 4. 在 DataGrip 数据源窗口中点击 **测试连接**，确认后保存。
 
@@ -46,11 +48,11 @@ DataGrip 2026.2.6 至 2026.3 用户请使用 [插件 v0.0.1](https://github.com/
 
 仅推送 `v主版本.次版本.修订号` 格式的标签时，GitHub Actions 才会构建插件并将安装包上传到 GitHub Releases。标签应与 `build.gradle.kts` 中的版本一致。
 
-例如，项目版本为 `0.0.2` 时，提交并推送代码后执行以下命令发布。
+例如，项目版本为 `0.0.3` 时，提交并推送代码后执行以下命令发布。
 
 ```sh
-git tag v0.0.2
-git push origin v0.0.2
+git tag v0.0.3
+git push origin v0.0.3
 ```
 
 ## 许可证

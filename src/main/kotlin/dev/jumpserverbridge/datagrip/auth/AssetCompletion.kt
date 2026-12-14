@@ -4,6 +4,7 @@ import com.intellij.database.access.DatabaseCredentials
 import com.intellij.database.dataSource.DatabaseAuthParameterBuilderHelper
 import com.intellij.database.dataSource.DatabaseConnectionConfig
 import com.intellij.database.dataSource.DatabaseConnectionPoint
+import dev.jumpserverbridge.datagrip.JumpServerBundle.message
 import dev.jumpserverbridge.datagrip.core.*
 import dev.jumpserverbridge.datagrip.settings.RuntimeSettings
 import java.util.UUID
@@ -152,7 +153,7 @@ object AssetCompletion {
         }
         private fun identityOf(settings: ServerSettings) = listOf(settings.baseUrl.toString(), settings.keyId, settings.orgId)
         private fun reportFailure() {
-            SwingUtilities.invokeLater { report.accept("无法加载候选项，请检查 JumpServer 设置后重新打开连接。也可使用“从 JumpServer 添加连接”向导。") }
+            SwingUtilities.invokeLater { report.accept(message("auth.completion.failed")) }
         }
     }
 }
