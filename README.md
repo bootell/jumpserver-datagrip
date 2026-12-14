@@ -4,11 +4,11 @@
 
 ## 环境要求
 
-- DataGrip 2026.2.6 及以上，JumpServer 3.10 系列。
+- DataGrip 2026.3.1 及以上，JumpServer 3.10 系列。
 - 已申请个人 API Access Key，并获得对应数据库和账号的访问权限。
 - 使用 DataGrip 官方 MySQL 驱动，支持 Aurora MySQL 识别；暂不支持 AWS Wrapper 驱动。
 
-插件使用 JetBrains 实验性认证接口，未设置 IDE 版本上限。在 DataGrip 2026.3.1 中，添加连接向导可能无法打开数据源设置窗口。
+DataGrip 2026.2.6 至 2026.3 用户请使用 [插件 v0.0.1](https://github.com/bootell/jumpserver-datagrip/releases/tag/v0.0.1)。
 
 ## 安装
 
@@ -46,7 +46,7 @@
 
 仅推送 `v主版本.次版本.修订号` 格式的标签时，GitHub Actions 才会构建插件并将安装包上传到 GitHub Releases。标签应与 `build.gradle.kts` 中的版本一致。
 
-例如，将项目版本改为 `0.0.2` 并提交推送后，执行以下命令发布。
+例如，项目版本为 `0.0.2` 时，提交并推送代码后执行以下命令发布。
 
 ```sh
 git tag v0.0.2

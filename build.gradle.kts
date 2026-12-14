@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "dev.jumpserverbridge.datagrip"
-version = "0.0.1"
+version = "0.0.2"
 
 repositories {
     mavenCentral()
@@ -14,7 +14,7 @@ repositories {
 dependencies {
     intellijPlatform {
         val localIde = providers.gradleProperty("localIdePath").orNull
-        if (localIde != null) local(localIde) else datagrip("2026.2.6")
+        if (localIde != null) local(localIde) else datagrip("2026.3.1")
         bundledPlugin("com.intellij.database")
     }
     implementation("com.google.code.gson:gson:2.13.2")
@@ -43,7 +43,7 @@ intellijPlatform {
         name = "JumpServer Database Auth"
         version = project.version.toString()
         ideaVersion {
-            sinceBuild = "262.10968.148"
+            sinceBuild = "263.8311.197"
             // Explicitly unset the Gradle plugin's default MAJOR.* upper bound.
             untilBuild = provider { null }
         }

@@ -1,17 +1,20 @@
 package dev.jumpserverbridge.datagrip.catalog
 
-import com.intellij.database.actions.showDataSourcesConfigurationDialog
-import com.intellij.database.dataSource.DatabaseDriverManager
+import com.intellij.database.dataSource.DataSourceManagerDialogFacade
 import com.intellij.database.dataSource.DatabaseDriver
+import com.intellij.database.dataSource.DatabaseDriverManager
 import com.intellij.database.dataSource.LocalDataSource
 import com.intellij.database.dataSource.LocalDataSourceManager
 import com.intellij.database.psi.DbDataSource
 import com.intellij.database.psi.DbPsiFacade
+import com.intellij.database.view.DatabaseUiService
+import com.intellij.database.view.ui.DatabaseConfigEditor
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.actionSystem.ex.ActionUtil
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
@@ -58,14 +61,31 @@ class AddJumpServerDataSourceAction : DumbAwareAction() {
         val defaults = DataSourceDefaults.from(selected, manager.dataSources.map { it.name }.toSet())
         val source = LocalDataSource.fromDriver(driver, defaults.url, true)
         defaults.applyTo(source, selected)
-        // The native dialog owns this draft. Cancel does not register a data source.
-        showDataSourcesConfigurationDialog(project, listOf(source))
+        val application = ApplicationManager.getApplication()
+        val dialogs = application.getService(DataSourceManagerDialogFacade::class.java)
+        val saved = showDataSourceDraft(source) { setUp ->
+            dialogs.showDialog(DbPsiFacade.getInstance(project), setUp = setUp)
+        } ?: return
+        application.invokeLater {
+            if (!project.isDisposed && saved.isValid) {
+                DatabaseUiService.getInstance().selectInDatabaseView(saved, requestFocus = false)
+            }
+        }
     }
 
     companion object {
         internal fun findMySqlDriver(drivers: Collection<DatabaseDriver>): DatabaseDriver? =
             drivers.firstOrNull { it.id == "mysql.8" && it.driverClass == "com.mysql.cj.jdbc.Driver" }
     }
+}
+
+// Only the native editor owns the draft. The user can cancel or add other sources in the same dialog.
+internal fun showDataSourceDraft(
+    source: LocalDataSource,
+    showDialog: ((DatabaseConfigEditor) -> Unit) -> List<DbDataSource>
+): DbDataSource? {
+    val created = showDialog { editor -> editor.onCreated(source, null) }
+    return created.firstOrNull { it.uniqueId == source.uniqueId }
 }
 
 internal fun existingDataSourceContext(project: Project, source: DbDataSource): DataContext = DataContext { key ->
